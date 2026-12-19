@@ -7,9 +7,10 @@ config();
 import { neon } from "@neondatabase/serverless";
 import { SEED_CATEGORIES, SEED_PRODUCTS } from "../src/lib/catalog-seed";
 import { slugify } from "../src/lib/format";
+import { findDatabaseUrl } from "../src/db/url";
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  const url = findDatabaseUrl();
   if (!url) {
     console.log("[setup-db] Sin DATABASE_URL: se omite.");
     return;
