@@ -10,32 +10,23 @@ Catálogo de joyería en baño de oro 24k, con panel para que la dueña agregue,
 - **Panel** (`/admin`): login con una contraseña. Las fotos se achican en el celular y suben directo a Vercel Blob.
 - **Sin base de datos** la tienda funciona con los 26 productos originales (`src/lib/catalog-seed.ts`) y el panel queda en modo vista previa.
 
-## Despliegue en Vercel
+## Despliegue en Vercel (se puede hacer desde el celular)
 
 1. Importa este repo en Vercel.
-2. En **Storage**, crea y conecta:
-   - **Neon** (Postgres), que agrega `DATABASE_URL`.
-   - **Blob**, que agrega `BLOB_READ_WRITE_TOKEN`.
+2. En la pestaña **Storage** del proyecto, crea y conecta **Neon** (Postgres) y **Blob**. Vercel agrega solo `DATABASE_URL` y `BLOB_READ_WRITE_TOKEN`.
 3. En **Settings → Environment Variables** agrega:
 
 | Variable | Valor |
 | --- | --- |
-| `SESSION_SECRET` | Texto aleatorio de 32+ caracteres (`openssl rand -hex 32`) |
-| `ADMIN_PASSWORD_HASH` | Salida de `npm run hash-password -- "la-contraseña"` |
+| `ADMIN_PASSWORD` | La contraseña del panel |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Número con indicativo, sin `+`, ej. `573001234567` |
-| `NEXT_PUBLIC_INSTAGRAM_URL` | Opcional, ej. `https://instagram.com/...` |
+| `NEXT_PUBLIC_INSTAGRAM_URL` | Opcional |
 
-4. Crea las tablas y carga los productos (una sola vez, desde tu máquina):
+4. Redespliega (**Deployments → ⋯ → Redeploy**). En ese build, `scripts/setup-db.ts` crea las tablas y carga los 26 productos si la base de datos está vacía. No hace falta la terminal.
 
-```bash
-npm i
-npx vercel link
-npx vercel env pull .env.local
-npm run db:push     # crea las tablas
-npm run db:seed     # carga categorías y los 26 productos
-```
+El panel queda en `tu-dominio/admin`.
 
-5. Redespliega. El panel queda en `tu-dominio/admin`.
+Opcional, más seguro: en vez de `ADMIN_PASSWORD` usa `ADMIN_PASSWORD_HASH` (salida de `npm run hash-password -- "contraseña"`), y define `SESSION_SECRET` (`openssl rand -hex 32`). Si falta `SESSION_SECRET`, la llave de la sesión se deriva de los secretos que ya hay.
 
 ## Desarrollo local
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
@@ -6,12 +7,16 @@ import { SESSION_COOKIE } from "./session-cookie";
 export { SESSION_COOKIE };
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 días: ella no tiene que entrar a cada rato
 
+// Si no hay SESSION_SECRET, se deriva de secretos que ya existen en Vercel.
+// Cambiar la contraseña cierra las sesiones abiertas, que es lo esperado.
 function key() {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error("SESSION_SECRET debe tener al menos 32 caracteres.");
-  }
-  return new TextEncoder().encode(secret);
+  const explicit = process.env.SESSION_SECRET;
+  if (explicit && explicit.length >= 32) return new TextEncoder().encode(explicit);
+  const material = [process.env.ADMIN_PASSWORD_HASH, process.env.ADMIN_PASSWORD, process.env.BLOB_READ_WRITE_TOKEN, process.env.DATABASE_URL]
+    .filter(Boolean)
+    .join("|");
+  if (!material) throw new Error("Falta configurar ADMIN_PASSWORD en Vercel.");
+  return new Uint8Array(createHash("sha256").update("luce-session|" + material).digest());
 }
 
 export async function createSession() {

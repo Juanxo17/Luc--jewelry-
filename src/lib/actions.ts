@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { products } from "@/db/schema";
 import { CATALOG_TAG } from "./data";
 import { slugify } from "./format";
-import { verifyPassword } from "./password";
+import { checkAdminPassword } from "./password";
 import { createSession, destroySession, isAdmin } from "./session";
 
 export type FormState = { error?: string; ok?: boolean } | undefined;
@@ -27,10 +27,9 @@ function requireDb() {
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
   const password = String(formData.get("password") ?? "");
-  const hash = process.env.ADMIN_PASSWORD_HASH;
-  if (!hash) return { error: "Falta configurar ADMIN_PASSWORD_HASH en Vercel." };
-  const ok = verifyPassword(password, hash);
-  if (!ok) return { error: "Contraseña incorrecta." };
+  const result = checkAdminPassword(password);
+  if (result === "missing") return { error: "Falta configurar ADMIN_PASSWORD en Vercel." };
+  if (result === "wrong") return { error: "Contraseña incorrecta." };
   await createSession();
   redirect("/admin");
 }
